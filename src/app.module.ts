@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 import { join } from 'path';
 
 import { AppController } from './app.controller';
@@ -16,6 +18,9 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { FilesModule } from './modules/files/files.module';
 import { RabbitmqModule } from './modules/rabbitmq/rabbitmq.module';
 import { WorkerModule } from './modules/worker/worker.module';
+import { AuditLogModule } from './common/audit/audit-log.module';
+
+const isProd = process.env.NODE_ENV === 'production';
 
 @Module({
   imports: [
@@ -27,6 +32,13 @@ import { WorkerModule } from './modules/worker/worker.module';
         '.env',
       ],
     }),
+    // Rate limiting: two named throttlers
+    // - "default" (global): 100 req / 15 min  — general API traffic
+    // - "strict"           :  10 req / 1 min   — used on auth/payment endpoints
+    ThrottlerModule.forRoot([
+      { name: 'default', ttl: 900_000, limit: 100 },
+      { name: 'strict', ttl: 60_000, limit: 10 },
+    ]),
     GraphQLModule.forRootAsync<ApolloDriverConfig>({
       driver: ApolloDriver,
       imports: [ProductsModule],
@@ -34,8 +46,9 @@ import { WorkerModule } from './modules/worker/worker.module';
         autoSchemaFile:
           process.env.NODE_ENV === 'production' ? true : join(process.cwd(), 'src/schema.gql'),
         sortSchema: true,
-        playground: true,
-        introspection: true,
+        // Disable playground and introspection in production to avoid schema disclosure
+        playground: !isProd,
+        introspection: !isProd,
         context: ({ req }: { req: unknown }) => ({
           req,
           loaders: {
@@ -45,6 +58,7 @@ import { WorkerModule } from './modules/worker/worker.module';
       }),
       inject: [ProductsLoader],
     }),
+    AuditLogModule,
     DatabaseModule,
     RabbitmqModule,
     UsersModule,
@@ -55,6 +69,11 @@ import { WorkerModule } from './modules/worker/worker.module';
     WorkerModule,
   ],
   controllers: [AppController],
-  providers: [AppService, AppResolver],
+  providers: [
+    AppService,
+    AppResolver,
+    // Apply global ThrottlerGuard — uses "default" throttler by default
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}
