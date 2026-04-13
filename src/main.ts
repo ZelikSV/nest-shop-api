@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
+import helmet from 'helmet';
 
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -14,6 +15,30 @@ async function bootstrap(): Promise<void> {
   const globalPrefix = 'api';
   const apiVersion = '1';
   const swaggerPath = 'api-docs';
+
+  const isProd = configService.get<string>('NODE_ENV') === 'production';
+
+  // Security headers baseline.
+  // Swagger UI needs relaxed CSP so it can load its own scripts/styles.
+  // In production, no Swagger UI → use the strict helmet defaults.
+  app.use(
+    helmet({
+      contentSecurityPolicy: isProd
+        ? undefined // strict default in prod
+        : {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'", "'unsafe-inline'"], // Swagger UI requires inline scripts
+              styleSrc: ["'self'", "'unsafe-inline'", 'https:'],
+              imgSrc: ["'self'", 'data:', 'https:'],
+              connectSrc: ["'self'"],
+              fontSrc: ["'self'", 'https:', 'data:'],
+            },
+          },
+      // Swagger UI is served over HTTP locally — don't send HSTS in dev
+      hsts: isProd ? { maxAge: 31_536_000, includeSubDomains: true } : false,
+    }),
+  );
 
   const allowedOrigins = configService
     .get<string>('CORS_ORIGINS', 'http://localhost:3000')

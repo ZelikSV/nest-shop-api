@@ -21,6 +21,7 @@ import { OrderStatus } from '../../common/types/orders';
 import { RabbitmqService } from '../rabbitmq/rabbitmq.service';
 import { QUEUES, type OrderMessage } from '../rabbitmq/rabbitmq.constants';
 import { PaymentsClientService } from '../payments-client/payments-client.service';
+import { AuditLogService, AuditAction } from 'src/common/audit/audit-log.service';
 
 export interface OrderWithInvoice extends Order {
   invoiceUrl: string | null;
@@ -44,6 +45,7 @@ export class OrdersService {
     private readonly storageService: StorageService,
     private readonly rabbitmqService: RabbitmqService,
     private readonly paymentsClientService: PaymentsClientService,
+    private readonly auditLog: AuditLogService,
   ) {}
 
   async createOrder(dto: CreateOrderDto): Promise<OrderWithPayment> {
@@ -72,6 +74,14 @@ export class OrdersService {
 
     await this.publishOrderCreated(savedOrder.id);
     this.logger.log(`Order ${savedOrder.id} created successfully`);
+
+    this.auditLog.log({
+      action: AuditAction.ORDER_CREATED,
+      actorId: dto.userId,
+      targetType: 'Order',
+      targetId: savedOrder.id,
+      outcome: 'success',
+    });
 
     return this.authorizeAndUpdateOrder(savedOrder, dto.idempotencyKey);
   }

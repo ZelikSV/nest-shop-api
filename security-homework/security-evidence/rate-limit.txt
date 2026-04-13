@@ -1,0 +1,37 @@
+# Rate Limiting Evidence
+# Date: 2026-04-11
+
+## Test 1 — Strict throttler on POST /api/v1/auth/login (limit: 5 req/min)
+# Command:
+#   for i in 1 2 3 4 5 6; do
+#     curl -s -o /dev/null -w "HTTP %{http_code}" -X POST http://localhost:3333/api/v1/auth/login \
+#       -H "Content-Type: application/json" \
+#       -d '{"email":"test@test.com","password":"wrong"}'
+#   done
+
+=== Request 1 === HTTP 401  (invalid credentials)
+=== Request 2 === HTTP 401
+=== Request 3 === HTTP 401
+=== Request 4 === HTTP 401
+=== Request 5 === HTTP 401
+=== Request 6 === HTTP 429  ← ThrottlerException: Too Many Requests
+
+# Result: 429 returned on the 6th request within the same 60-second window.
+
+## Test 2 — Response headers showing both throttlers active
+# X-RateLimit-Limit-strict:     10    (per 60s — "strict" throttler, used on auth endpoints)
+# X-RateLimit-Remaining-strict: 9     (decrements on each auth request)
+# X-RateLimit-Reset-strict:     60    (seconds until window resets)
+# X-RateLimit-Limit:            100   (per 900s — "default" global throttler)
+# X-RateLimit-Remaining:        99
+# X-RateLimit-Reset:            900
+
+## Configuration (src/app.module.ts):
+# ThrottlerModule.forRoot([
+#   { name: 'default', ttl: 900_000, limit: 100 },   ← all endpoints
+#   { name: 'strict',  ttl:  60_000, limit:  10 },   ← applied per-decorator
+# ])
+#
+# Auth endpoints override:
+#   @Throttle({ strict: { limit: 5, ttl: 60_000 } })  ← POST /auth/login
+#   @Throttle({ strict: { limit: 10, ttl: 60_000 } }) ← POST /auth/register

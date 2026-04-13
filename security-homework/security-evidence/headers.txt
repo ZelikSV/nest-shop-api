@@ -1,0 +1,34 @@
+# Security Headers Evidence
+# Command: curl -sI http://localhost:3333/api/v1/products
+# Date: 2026-04-11
+# Environment: development (NODE_ENV=development)
+
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline' https:;img-src 'self' data: https:;connect-src 'self';font-src 'self' https: data:;base-uri 'self';form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+Vary: Origin
+Access-Control-Allow-Credentials: true
+X-RateLimit-Limit-strict: 10
+X-RateLimit-Remaining-strict: 9
+X-RateLimit-Reset-strict: 60
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 99
+X-RateLimit-Reset: 900
+Content-Type: application/json; charset=utf-8
+Date: Sat, 11 Apr 2026 08:36:01 GMT
+
+# Notes:
+# - helmet() applied globally in src/main.ts
+# - CSP relaxed in dev to allow Swagger UI inline scripts/styles
+# - In production: strict CSP + HSTS (max-age=31536000; includeSubDomains)
+# - X-RateLimit headers visible: both "strict" (10/min) and "default" (100/15min) throttlers active
+# - X-XSS-Protection: 0 is intentional — modern browsers rely on CSP, not this legacy header
