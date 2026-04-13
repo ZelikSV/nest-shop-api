@@ -1,0 +1,49 @@
+# Audit Log Evidence
+# Date: 2026-04-11
+# Raw output from NestJS AUDIT logger (ANSI stripped)
+
+## Event 1: auth.login_success
+[Nest] 13745  - 04/11/2026, 11:36:49 AM     LOG [AUDIT] {
+  "action": "auth.login_success",
+  "actorId": "55366369-a0ba-4ad5-a239-3bbf8a73d608",
+  "actorRole": "customer",
+  "targetType": "User",
+  "targetId": "55366369-a0ba-4ad5-a239-3bbf8a73d608",
+  "outcome": "success",
+  "ip": "127.0.0.1",
+  "userAgent": "curl/8.7.1",
+  "correlationId": "req-audit-demo-001",
+  "timestamp": "2026-04-11T08:36:49.880Z"
+}
+
+## Event 2: auth.login_failed (wrong password)
+[Nest] 13745  - 04/11/2026, 11:36:49 AM     LOG [AUDIT] {
+  "action": "auth.login_failed",
+  "actorId": "55366369-a0ba-4ad5-a239-3bbf8a73d608",
+  "targetType": "User",
+  "targetId": "55366369-a0ba-4ad5-a239-3bbf8a73d608",
+  "outcome": "failure",
+  "reason": "invalid_password",
+  "ip": "127.0.0.1",
+  "userAgent": "curl/8.7.1",
+  "correlationId": "req-audit-demo-002",
+  "timestamp": "2026-04-11T08:36:49.955Z"
+}
+
+## Event 3: auth.login_failed (unknown user)
+[Nest] 13745  - 04/11/2026, 11:36:49 AM     LOG [AUDIT] {
+  "action": "auth.login_failed",
+  "targetType": "User",
+  "outcome": "failure",
+  "reason": "user_not_found",
+  "ip": "127.0.0.1",
+  "userAgent": "curl/8.7.1",
+  "timestamp": "2026-04-11T08:36:49.968Z"
+}
+
+# Notes:
+# - No raw JWT in any log entry (token not logged, only actorId/role)
+# - No password or hash in any log entry
+# - correlationId forwarded from X-Request-Id header
+# - ip captured from x-forwarded-for or socket.remoteAddress
+# - Full implementation: src/common/audit/audit-log.service.ts
