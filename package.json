@@ -10,6 +10,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "grpc:payments:check": "node scripts/grpc-payments-check.mjs",
     "load-test": "node scripts/load-test.mjs",
+    "seed:orders": "docker compose exec -T postgres psql -U postgres -d nest_shop < scripts/seed-orders.sql",
     "start": "cross-env NODE_ENV=development nest start",
     "start:dev": "cross-env NODE_ENV=development nest start --watch",
     "start:debug": "cross-env NODE_ENV=development nest start --debug --watch",
