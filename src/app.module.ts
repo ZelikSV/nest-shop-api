@@ -50,8 +50,9 @@ const isProd = process.env.NODE_ENV === 'production';
         // Disable playground and introspection in production to avoid schema disclosure
         playground: !isProd,
         introspection: !isProd,
-        context: ({ req }: { req: unknown }) => ({
+        context: ({ req, res }: { req: unknown; res: unknown }) => ({
           req,
+          res,
           loaders: {
             productLoader: productsLoader.createProductLoader(),
           },
