@@ -78,6 +78,18 @@ services:
       - internal
       - public
     restart: unless-stopped
+    # Resource envelope — prevents a memory leak or runaway CPU from
+    # consuming the entire host. Also provides a cost proxy: at these
+    # limits one replica is clearly defined, making horizontal scaling
+    # decisions explicit rather than implicit.
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 384M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
 
   # ─── One-off jobs ────────────────────────────────────────────────────────────
   # Not started by `docker compose up`.
