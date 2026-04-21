@@ -245,20 +245,22 @@ export class OrdersService {
     queryRunner: QueryRunner,
     items: OrderItemDto[],
   ): Promise<Map<string, Product>> {
+    // Sort IDs so every concurrent transaction acquires locks in the same order,
+    // preventing deadlocks when two checkouts share products.
     const sortedProductIds = [...new Set(items.map((item) => item.productId))].sort();
 
-    const products: Product[] = [];
-    for (const productId of sortedProductIds) {
-      const product = await queryRunner.manager
-        .createQueryBuilder(Product, 'product')
-        .setLock('pessimistic_write')
-        .where('product.id = :id', { id: productId })
-        .getOne();
+    // Single SELECT ... WHERE id IN (...) ORDER BY id FOR UPDATE
+    // replaces N sequential round-trips (one per product).
+    const products = await queryRunner.manager
+      .createQueryBuilder(Product, 'product')
+      .setLock('pessimistic_write')
+      .whereInIds(sortedProductIds)
+      .orderBy('product.id', 'ASC')
+      .getMany();
 
-      if (!product) {
-        throw new BadRequestException(`Product with id ${productId} not found`);
-      }
-      products.push(product);
+    const missingId = sortedProductIds.find((id) => !products.some((p) => p.id === id));
+    if (missingId) {
+      throw new BadRequestException(`Product with id ${missingId} not found`);
     }
 
     return new Map(products.map((p) => [p.id, p]));
