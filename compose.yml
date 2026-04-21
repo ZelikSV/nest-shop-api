@@ -20,16 +20,19 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER:     ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-      POSTGRES_DB:       ${DB_NAME:-nest_shop}
+      # Hardcoded local credentials — intentionally NOT reading from .env.
+      # .env may contain Supabase/cloud credentials (different username format,
+      # different DB name) that must not pollute the local container init.
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB:       nest_shop
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
       - internal
     # No `ports:` — postgres is NOT exposed to the host
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-nest_shop}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nest_shop"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -65,6 +68,9 @@ services:
     environment:
       DB_HOST:       postgres
       DB_PORT:       "5432"
+      DB_USERNAME:   postgres
+      DB_PASSWORD:   postgres
+      DB_NAME:       nest_shop
       NODE_ENV:      production
       DB_SSL:        "false"
       RABBITMQ_URL:  amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
@@ -108,9 +114,12 @@ services:
       - path: .env
         required: false
     environment:
-      DB_HOST: postgres
-      DB_PORT: "5432"
-      DB_SSL:  "false"
+      DB_HOST:     postgres
+      DB_PORT:     "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME:     nest_shop
+      DB_SSL:      "false"
     depends_on:
       postgres:
         condition: service_healthy
@@ -134,9 +143,12 @@ services:
       - path: .env
         required: false
     environment:
-      DB_HOST: postgres
-      DB_PORT: "5432"
-      DB_SSL:  "false"
+      DB_HOST:     postgres
+      DB_PORT:     "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME:     nest_shop
+      DB_SSL:      "false"
     depends_on:
       postgres:
         condition: service_healthy

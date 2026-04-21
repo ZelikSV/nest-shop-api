@@ -34,6 +34,9 @@ services:
       NODE_ENV:     development
       DB_HOST:      postgres
       DB_PORT:      "5432"
+      DB_USERNAME:  postgres
+      DB_PASSWORD:  postgres
+      DB_NAME:      nest_shop
       DB_SSL:       "false"
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
     # TypeScript watch-mode compilation needs significantly more memory than
