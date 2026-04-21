@@ -101,10 +101,14 @@ services:
   # ─── One-off jobs ────────────────────────────────────────────────────────────
   # Not started by `docker compose up`.
   # Run manually:
-  #   docker compose run --rm migrate
+  #   docker compose build migrate && docker compose run --rm migrate
   #   docker compose run --rm seed
   # Or together with profile flag:
   #   docker compose --profile tools run --rm migrate
+  #
+  # NOTE: always run `docker compose build migrate` before `run --rm migrate`
+  # after adding new migration files — the tools profile image is not rebuilt
+  # by `docker compose up --build` (which only builds non-tools services).
 
   migrate:
     build:
