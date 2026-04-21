@@ -71,12 +71,14 @@ const result = await autocannon({
 
 const r = result;
 
+const ms = (v) => (v == null ? 'n/a' : `${v} ms`);
+
 console.log('\n─────────────────── Results ───────────────────');
 console.log(`Requests/sec  : ${r.requests.average.toFixed(1)}`);
 console.log(`Throughput/s  : ${(r.throughput.average / 1024).toFixed(1)} KB/s`);
-console.log(`Latency p50   : ${r.latency.p50} ms`);
-console.log(`Latency p95   : ${r.latency.p95} ms`);
-console.log(`Latency p99   : ${r.latency.p99} ms`);
+console.log(`Latency p50   : ${ms(r.latency.p50)}`);
+console.log(`Latency p97.5 : ${ms(r.latency.p97_5)}`);
+console.log(`Latency p99   : ${ms(r.latency.p99)}`);
 console.log(`Errors        : ${r.errors} (non-2xx: ${r.non2xx})`);
 console.log(`Duration      : ${r.duration}s`);
 console.log('───────────────────────────────────────────────\n');
