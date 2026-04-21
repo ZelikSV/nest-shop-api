@@ -137,6 +137,8 @@ export class OrdersService {
     status?: OrderStatus,
     startDate?: Date,
     endDate?: Date,
+    limit = 20,
+    offset = 0,
   ): Promise<Order[]> {
     const qb = this.orderRepository
       .createQueryBuilder('order')
@@ -155,7 +157,7 @@ export class OrdersService {
       qb.andWhere('order.createdAt <= :endDate', { endDate });
     }
 
-    qb.orderBy('order.createdAt', 'DESC');
+    qb.orderBy('order.createdAt', 'DESC').take(limit).skip(offset);
 
     return qb.getMany();
   }

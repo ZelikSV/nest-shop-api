@@ -41,19 +41,17 @@ export class OrdersResolver {
 
     const startDate = filter?.dateFrom ? new Date(filter.dateFrom) : undefined;
     const endDate = filter?.dateTo ? new Date(filter.dateTo) : undefined;
+    const limit = pagination?.limit ?? 10;
+    const offset = pagination?.offset ?? 0;
 
-    const allOrders = await this.ordersService.findOrdersByUser(
+    return this.ordersService.findOrdersByUser(
       userId,
       filter?.status,
       startDate,
       endDate,
+      limit,
+      offset,
     );
-
-    // Apply pagination
-    const limit = pagination?.limit ?? 10;
-    const offset = pagination?.offset ?? 0;
-
-    return allOrders.slice(offset, offset + limit);
   }
 }
 
