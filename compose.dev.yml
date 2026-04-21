@@ -32,6 +32,8 @@ services:
         required: false
     environment:
       NODE_ENV:     development
+      DB_HOST:      postgres
+      DB_PORT:      "5432"
       DB_SSL:       "false"
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
     ports:
