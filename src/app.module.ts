@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
@@ -6,6 +6,9 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { GqlThrottlerGuard } from './common/guards/gql-throttler.guard';
 import { APP_GUARD } from '@nestjs/core';
 import { join } from 'path';
+import { HttpLoggerMiddleware } from './common/middleware/http-logger.middleware';
+import { HealthModule } from './modules/health/health.module';
+import { MetricsModule } from './modules/metrics/metrics.module';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -60,6 +63,8 @@ const isProd = process.env.NODE_ENV === 'production';
       }),
       inject: [ProductsLoader],
     }),
+    HealthModule,
+    MetricsModule,
     AuditLogModule,
     DatabaseModule,
     RabbitmqModule,
@@ -79,4 +84,8 @@ const isProd = process.env.NODE_ENV === 'production';
     { provide: APP_GUARD, useClass: GqlThrottlerGuard },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(HttpLoggerMiddleware).forRoutes('*');
+  }
+}
