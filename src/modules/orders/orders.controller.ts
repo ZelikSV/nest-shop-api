@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Get,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Post,
   Query,
@@ -47,7 +48,7 @@ export class OrdersController {
   }
 
   @Get('user/:userId')
-  @ApiOperation({ summary: 'Get orders for a user with optional filters' })
+  @ApiOperation({ summary: 'Get orders for a user with optional filters and pagination' })
   @ApiParam({ name: 'userId', description: 'User UUID' })
   @ApiQuery({
     name: 'status',
@@ -56,17 +57,23 @@ export class OrdersController {
   })
   @ApiQuery({ name: 'startDate', required: false, description: 'Start date (ISO 8601)' })
   @ApiQuery({ name: 'endDate', required: false, description: 'End date (ISO 8601)' })
+  @ApiQuery({ name: 'limit', required: false, description: 'Page size (default 20, max 50)' })
+  @ApiQuery({ name: 'offset', required: false, description: 'Page offset (default 0)' })
   getOrdersByUser(
     @Param('userId', new ParseUUIDPipe()) userId: string,
     @Query('status') status?: OrderStatus,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('offset', new ParseIntPipe({ optional: true })) offset?: number,
   ) {
     return this.ordersService.findOrdersByUser(
       userId,
       status,
       startDate ? new Date(startDate) : undefined,
       endDate ? new Date(endDate) : undefined,
+      Math.min(limit ?? 20, 50),
+      offset ?? 0,
     );
   }
 

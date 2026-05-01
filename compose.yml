@@ -20,16 +20,19 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER:     ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-      POSTGRES_DB:       ${DB_NAME:-nest_shop}
+      # Hardcoded local credentials — intentionally NOT reading from .env.
+      # .env may contain Supabase/cloud credentials (different username format,
+      # different DB name) that must not pollute the local container init.
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB:       nest_shop
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
       - internal
     # No `ports:` — postgres is NOT exposed to the host
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-nest_shop}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nest_shop"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -64,6 +67,10 @@ services:
         required: false
     environment:
       DB_HOST:       postgres
+      DB_PORT:       "5432"
+      DB_USERNAME:   postgres
+      DB_PASSWORD:   postgres
+      DB_NAME:       nest_shop
       NODE_ENV:      production
       DB_SSL:        "false"
       RABBITMQ_URL:  amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
@@ -78,14 +85,30 @@ services:
       - internal
       - public
     restart: unless-stopped
+    # Resource envelope — prevents a memory leak or runaway CPU from
+    # consuming the entire host. Also provides a cost proxy: at these
+    # limits one replica is clearly defined, making horizontal scaling
+    # decisions explicit rather than implicit.
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 384M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
 
   # ─── One-off jobs ────────────────────────────────────────────────────────────
   # Not started by `docker compose up`.
   # Run manually:
-  #   docker compose run --rm migrate
+  #   docker compose build migrate && docker compose run --rm migrate
   #   docker compose run --rm seed
   # Or together with profile flag:
   #   docker compose --profile tools run --rm migrate
+  #
+  # NOTE: always run `docker compose build migrate` before `run --rm migrate`
+  # after adding new migration files — the tools profile image is not rebuilt
+  # by `docker compose up --build` (which only builds non-tools services).
 
   migrate:
     build:
@@ -95,8 +118,12 @@ services:
       - path: .env
         required: false
     environment:
-      DB_HOST: postgres
-      DB_SSL:  "false"
+      DB_HOST:     postgres
+      DB_PORT:     "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME:     nest_shop
+      DB_SSL:      "false"
     depends_on:
       postgres:
         condition: service_healthy
@@ -120,8 +147,12 @@ services:
       - path: .env
         required: false
     environment:
-      DB_HOST: postgres
-      DB_SSL:  "false"
+      DB_HOST:     postgres
+      DB_PORT:     "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME:     nest_shop
+      DB_SSL:      "false"
     depends_on:
       postgres:
         condition: service_healthy

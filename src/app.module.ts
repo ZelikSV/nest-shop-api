@@ -2,7 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { GqlThrottlerGuard } from './common/guards/gql-throttler.guard';
 import { APP_GUARD } from '@nestjs/core';
 import { join } from 'path';
 
@@ -49,8 +50,9 @@ const isProd = process.env.NODE_ENV === 'production';
         // Disable playground and introspection in production to avoid schema disclosure
         playground: !isProd,
         introspection: !isProd,
-        context: ({ req }: { req: unknown }) => ({
+        context: ({ req, res }: { req: unknown; res: unknown }) => ({
           req,
+          res,
           loaders: {
             productLoader: productsLoader.createProductLoader(),
           },
@@ -72,8 +74,9 @@ const isProd = process.env.NODE_ENV === 'production';
   providers: [
     AppService,
     AppResolver,
-    // Apply global ThrottlerGuard — uses "default" throttler by default
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // GqlThrottlerGuard extends ThrottlerGuard to handle GraphQL execution context
+    // where req lives in ctx.req rather than directly on the execution context.
+    { provide: APP_GUARD, useClass: GqlThrottlerGuard },
   ],
 })
 export class AppModule {}
